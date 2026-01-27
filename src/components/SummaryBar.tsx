@@ -1,12 +1,21 @@
 import { Button } from "@/components/ui/button";
-import { FileText, Download, ChevronUp, ChevronDown } from "lucide-react";
+import { FileText, Download, ChevronUp, ChevronDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import { generateAuditPDF, createAuditData } from "@/utils/pdfExport";
+
+interface TranscriptLine {
+  id: string;
+  timestamp: string;
+  speaker: "customer" | "advisor";
+  text: string;
+}
 
 interface SummaryBarProps {
   vulnerabilityStatus: "pass" | "fail" | "partial";
   complaintStatus: "pass" | "fail" | "partial";
   confidenceScore: number;
+  transcriptLines?: TranscriptLine[];
 }
 
 const statusLabels = {
@@ -15,8 +24,30 @@ const statusLabels = {
   partial: { text: "Needs Improvement", className: "text-warning" },
 };
 
-const SummaryBar = ({ vulnerabilityStatus, complaintStatus, confidenceScore }: SummaryBarProps) => {
+const SummaryBar = ({ vulnerabilityStatus, complaintStatus, confidenceScore, transcriptLines = [] }: SummaryBarProps) => {
   const [showDetails, setShowDetails] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportPDF = async () => {
+    setIsExporting(true);
+    
+    // Small delay for visual feedback
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    const auditData = createAuditData(
+      transcriptLines.map(line => ({
+        timestamp: line.timestamp,
+        speaker: line.speaker,
+        text: line.text
+      })),
+      vulnerabilityStatus,
+      complaintStatus,
+      confidenceScore
+    );
+    
+    generateAuditPDF(auditData);
+    setIsExporting(false);
+  };
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-xl border-t border-glass-border z-50">
@@ -70,8 +101,18 @@ const SummaryBar = ({ vulnerabilityStatus, complaintStatus, confidenceScore }: S
               View Detailed AI Reasoning
               {showDetails ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
             </Button>
-            <Button variant="gradient" size="sm" className="gap-2">
-              <Download className="w-4 h-4" />
+            <Button 
+              variant="gradient" 
+              size="sm" 
+              className="gap-2"
+              onClick={handleExportPDF}
+              disabled={isExporting}
+            >
+              {isExporting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
               Export Audit Result
             </Button>
           </div>
