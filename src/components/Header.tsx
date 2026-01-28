@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 const Header = () => {
   const handleBack = () => {
-    window.location.href = "https://new-beginnings.lovable.app";
+    window.location.href = "https://lovable.dev/projects/6d51d6f1-0dd3-44dc-83d1-170dae47f8ec";
   };
 
   return (
