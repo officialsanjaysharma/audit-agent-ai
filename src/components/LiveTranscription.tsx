@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, MessageCircleWarning } from "lucide-react";
+import { AlertTriangle, MessageCircleWarning, Shield } from "lucide-react";
+import { maskPII } from "@/utils/piiMasking";
 
 export interface TranscriptSegment {
   id: string;
@@ -80,14 +81,19 @@ const LiveTranscription = ({ segments, currentTime, isPlaying, className }: Live
   };
 
   const highlightNudges = (text: string, nudges?: TranscriptSegment["nudges"]) => {
-    if (!nudges || nudges.length === 0) return text;
+    // Apply PII masking first
+    let maskedText = maskPII(text);
+    
+    if (!nudges || nudges.length === 0) return maskedText;
 
-    let result = text;
+    let result = maskedText;
     nudges.forEach(nudge => {
       const className = nudge.type === "vulnerability" ? "nudge-vulnerability" : "nudge-complaint";
+      // Also mask the nudge phrase for consistency
+      const maskedPhrase = maskPII(nudge.phrase);
       result = result.replace(
-        nudge.phrase,
-        `<span class="${className}" title="${nudge.tooltip}">${nudge.phrase}</span>`
+        maskedPhrase,
+        `<span class="${className}" title="${nudge.tooltip}">${maskedPhrase}</span>`
       );
     });
 
@@ -105,6 +111,10 @@ const LiveTranscription = ({ segments, currentTime, isPlaying, className }: Live
               <span className="text-xs text-neon-teal font-medium">LIVE</span>
             </div>
           )}
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neon-purple/10 border border-neon-purple/30">
+            <Shield className="w-3 h-3 text-neon-purple" />
+            <span className="text-xs text-neon-purple font-medium">PII Protected</span>
+          </div>
         </div>
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5">
@@ -159,7 +169,7 @@ const LiveTranscription = ({ segments, currentTime, isPlaying, className }: Live
                 )}>
                   {segment.isTyping ? (
                     <>
-                      {segment.displayText}
+                      {maskPII(segment.displayText || "")}
                       <span className="inline-block w-0.5 h-4 bg-neon-teal ml-0.5 animate-pulse" />
                     </>
                   ) : (

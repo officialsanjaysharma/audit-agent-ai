@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { FileText } from "lucide-react";
+import { FileText, Shield } from "lucide-react";
+import { maskPII } from "@/utils/piiMasking";
 
 interface TranscriptLine {
   id: string;
@@ -19,14 +20,18 @@ interface TranscriptSectionProps {
 
 const TranscriptSection = ({ lines }: TranscriptSectionProps) => {
   const highlightNudges = (text: string, nudges?: TranscriptLine["nudges"]) => {
-    if (!nudges || nudges.length === 0) return text;
+    // Apply PII masking first
+    let maskedText = maskPII(text);
+    
+    if (!nudges || nudges.length === 0) return maskedText;
 
-    let result = text;
+    let result = maskedText;
     nudges.forEach(nudge => {
       const className = nudge.type === "vulnerability" ? "nudge-vulnerability" : "nudge-complaint";
+      const maskedPhrase = maskPII(nudge.phrase);
       result = result.replace(
-        nudge.phrase,
-        `<span class="${className}" title="${nudge.tooltip}">${nudge.phrase}</span>`
+        maskedPhrase,
+        `<span class="${className}" title="${nudge.tooltip}">${maskedPhrase}</span>`
       );
     });
 
@@ -44,6 +49,10 @@ const TranscriptSection = ({ lines }: TranscriptSectionProps) => {
           <p className="text-sm text-muted-foreground">Verbatim, time-ordered transcript with speaker labels</p>
         </div>
         <div className="ml-auto flex items-center gap-4">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-neon-purple/10 border border-neon-purple/30">
+            <Shield className="w-3 h-3 text-neon-purple" />
+            <span className="text-xs text-neon-purple font-medium">PII Protected</span>
+          </div>
           <div className="flex items-center gap-1.5">
             <div className="w-2 h-2 rounded-full bg-foreground" />
             <span className="text-xs text-muted-foreground">Customer</span>
