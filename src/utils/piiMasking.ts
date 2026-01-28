@@ -7,9 +7,9 @@
 const maskEmail = (text: string): string => {
   const emailRegex = /([a-zA-Z0-9._%+-]+)@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
   return text.replace(emailRegex, (_, local, domain) => {
-    const maskedLocal = local.charAt(0) + "***";
+    const maskedLocal = local.charAt(0) + "___";
     const domainParts = domain.split(".");
-    const maskedDomain = domainParts[0].charAt(0) + "***." + domainParts.slice(1).join(".");
+    const maskedDomain = domainParts[0].charAt(0) + "___." + domainParts.slice(1).join(".");
     return `${maskedLocal}@${maskedDomain}`;
   });
 };
@@ -18,13 +18,13 @@ const maskEmail = (text: string): string => {
 const maskPhoneNumber = (text: string): string => {
   // Pattern for "ending in XXXX" or similar
   const endingPattern = /ending in (\d{4})/gi;
-  text = text.replace(endingPattern, "ending in ****");
+  text = text.replace(endingPattern, "ending in ____");
   
   // Full phone numbers (various formats)
   const phoneRegex = /\b(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g;
   return text.replace(phoneRegex, (match) => {
     const digits = match.replace(/\D/g, "");
-    return "***-***-" + digits.slice(-4);
+    return "___-___-" + digits.slice(-4);
   });
 };
 
@@ -35,7 +35,7 @@ const maskCreditCard = (text: string): string => {
   return text.replace(ccRegex, (match) => {
     const digits = match.replace(/\D/g, "");
     if (digits.length >= 13 && digits.length <= 19) {
-      return "**** **** **** " + digits.slice(-4);
+      return "____ ____ ____ " + digits.slice(-4);
     }
     return match;
   });
@@ -43,8 +43,8 @@ const maskCreditCard = (text: string): string => {
 
 // Brand/company name masking
 const maskBrandName = (text: string): string => {
-  // Mask "Next" as a company name (case-insensitive, word boundary)
-  return text.replace(/\bNext\b/gi, "[REDACTED]");
+  // Mask "Next" as "n__t" (preserving first and last letter)
+  return text.replace(/\bNext\b/gi, "n__t");
 };
 
 /**
