@@ -8,6 +8,8 @@ export interface TranscriptSegment {
   endTime: number;
   speaker: "customer" | "advisor";
   text: string;
+  displayText?: string;
+  isTyping?: boolean;
   nudges?: {
     type: "vulnerability" | "complaint";
     phrase: string;
@@ -40,51 +42,36 @@ const NudgeIndicator = ({ type, label }: { type: "vulnerability" | "complaint"; 
 const LiveTranscription = ({ segments, currentTime, isPlaying, className }: LiveTranscriptionProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [visibleSegments, setVisibleSegments] = useState<TranscriptSegment[]>([]);
-  const [typingSegment, setTypingSegment] = useState<string | null>(null);
-  const [typedText, setTypedText] = useState("");
 
   useEffect(() => {
     // Find segments that should be visible based on current time
     const visible = segments.filter(seg => seg.timestamp <= currentTime);
     
-    // Check if there's a new segment to type
-    const latestVisible = visible[visible.length - 1];
-    const currentVisible = visibleSegments[visibleSegments.length - 1];
-
-    if (latestVisible && latestVisible.id !== currentVisible?.id) {
-      // New segment detected, start typing effect
-      if (isPlaying) {
-        setTypingSegment(latestVisible.id);
-        setTypedText("");
-        setVisibleSegments(visible.slice(0, -1));
-
-        // Simulate typing effect
-        const text = latestVisible.text;
-        let index = 0;
-        const typingInterval = setInterval(() => {
-          if (index < text.length) {
-            setTypedText(text.slice(0, index + 1));
-            index++;
-          } else {
-            clearInterval(typingInterval);
-            setTypingSegment(null);
-            setVisibleSegments(visible);
-          }
-        }, 30);
-
-        return () => clearInterval(typingInterval);
-      } else {
-        setVisibleSegments(visible);
+    // For segments currently being spoken, calculate partial text based on time progress
+    const activeSegments = visible.map(seg => {
+      if (currentTime >= seg.endTime) {
+        // Segment fully spoken
+        return { ...seg, displayText: seg.text, isTyping: false };
+      } else if (currentTime >= seg.timestamp) {
+        // Segment currently being spoken - calculate progress
+        const duration = seg.endTime - seg.timestamp;
+        const elapsed = currentTime - seg.timestamp;
+        const progress = Math.min(1, elapsed / duration);
+        const charCount = Math.floor(progress * seg.text.length);
+        return { ...seg, displayText: seg.text.slice(0, charCount), isTyping: true };
       }
-    }
-  }, [currentTime, segments, isPlaying]);
+      return { ...seg, displayText: "", isTyping: false };
+    });
+
+    setVisibleSegments(activeSegments as TranscriptSegment[]);
+  }, [currentTime, segments]);
 
   useEffect(() => {
     // Auto-scroll to bottom when new content appears
     if (containerRef.current) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
     }
-  }, [visibleSegments, typedText]);
+  }, [visibleSegments]);
 
   const formatTimestamp = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -106,8 +93,6 @@ const LiveTranscription = ({ segments, currentTime, isPlaying, className }: Live
 
     return <span dangerouslySetInnerHTML={{ __html: result }} />;
   };
-
-  const currentTypingSegment = segments.find(s => s.id === typingSegment);
 
   return (
     <div className={cn("glass-card flex flex-col h-full", className)}>
@@ -137,7 +122,7 @@ const LiveTranscription = ({ segments, currentTime, isPlaying, className }: Live
         ref={containerRef}
         className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin"
       >
-        {visibleSegments.length === 0 && !typingSegment && (
+        {visibleSegments.length === 0 && (
           <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
             {isPlaying ? "Listening..." : "Press play to begin transcription"}
           </div>
@@ -160,7 +145,7 @@ const LiveTranscription = ({ segments, currentTime, isPlaying, className }: Live
                   )}>
                     {segment.speaker}
                   </span>
-                  {segment.nudges?.map((nudge, i) => (
+                  {!segment.isTyping && segment.nudges?.map((nudge, i) => (
                     <NudgeIndicator
                       key={i}
                       type={nudge.type}
@@ -172,38 +157,19 @@ const LiveTranscription = ({ segments, currentTime, isPlaying, className }: Live
                   "text-sm leading-relaxed",
                   segment.speaker === "customer" ? "text-foreground/90" : "text-neon-blue/90"
                 )}>
-                  {highlightNudges(segment.text, segment.nudges)}
+                  {segment.isTyping ? (
+                    <>
+                      {segment.displayText}
+                      <span className="inline-block w-0.5 h-4 bg-neon-teal ml-0.5 animate-pulse" />
+                    </>
+                  ) : (
+                    highlightNudges(segment.displayText || segment.text, segment.nudges)
+                  )}
                 </p>
               </div>
             </div>
           </div>
         ))}
-
-        {/* Currently typing segment */}
-        {currentTypingSegment && (
-          <div className="animate-fade-in">
-            <div className="flex items-start gap-3">
-              <span className="text-xs text-muted-foreground font-mono min-w-[50px] mt-1">
-                {formatTimestamp(currentTypingSegment.timestamp)}
-              </span>
-              <div className="flex-1">
-                <span className={cn(
-                  "text-xs font-semibold uppercase tracking-wide mb-1 block",
-                  currentTypingSegment.speaker === "customer" ? "text-foreground" : "text-neon-blue"
-                )}>
-                  {currentTypingSegment.speaker}
-                </span>
-                <p className={cn(
-                  "text-sm leading-relaxed",
-                  currentTypingSegment.speaker === "customer" ? "text-foreground/90" : "text-neon-blue/90"
-                )}>
-                  {typedText}
-                  <span className="inline-block w-0.5 h-4 bg-neon-teal ml-0.5 animate-pulse" />
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
