@@ -1,10 +1,20 @@
-import { Activity } from "lucide-react";
+import { Activity, ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const Header = () => {
+  const handleBack = () => {
+    window.location.href = "https://new-beginnings.lovable.app";
+  };
+
   return (
     <header className="w-full py-6 px-8 border-b border-glass-border bg-background/80 backdrop-blur-md sticky top-0 z-50">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="sm" onClick={handleBack} className="gap-2">
+            <ArrowLeft className="w-4 h-4" />
+            Back
+          </Button>
+          <div className="h-6 w-px bg-glass-border" />
           <div className="relative">
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-neon-purple to-neon-teal flex items-center justify-center">
               <Activity className="w-5 h-5 text-white" />
