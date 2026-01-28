@@ -1,6 +1,6 @@
 /**
  * PII Masking Utility
- * Masks sensitive personal information in text according to data protection standards
+ * Masks sensitive personal information: emails, phone numbers, credit cards
  */
 
 // Email pattern: masks middle of local part and domain
@@ -20,7 +20,7 @@ const maskPhoneNumber = (text: string): string => {
   const endingPattern = /ending in (\d{4})/gi;
   text = text.replace(endingPattern, "ending in ****");
   
-  // Full phone numbers
+  // Full phone numbers (various formats)
   const phoneRegex = /\b(\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b/g;
   return text.replace(phoneRegex, (match) => {
     const digits = match.replace(/\D/g, "");
@@ -28,71 +28,29 @@ const maskPhoneNumber = (text: string): string => {
   });
 };
 
-// Name patterns: masks names when they appear after common identifiers
-const maskName = (text: string): string => {
-  // Pattern for "name is X" or "It's X" or "This is X"
-  const namePatterns = [
-    /(?:my name is|name is|I'm|I am|this is|it's)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/gi,
-    /(?:full name[^:]*:|name[^:]*:)\s*([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/gi,
-  ];
-  
-  namePatterns.forEach(pattern => {
-    text = text.replace(pattern, (match, name) => {
-      const maskedName = name.split(/\s+/).map((part: string) => 
-        part.charAt(0) + "***"
-      ).join(" ");
-      return match.replace(name, maskedName);
-    });
+// Credit card numbers: masks all but last 4 digits
+const maskCreditCard = (text: string): string => {
+  // Pattern for credit card numbers (13-19 digits, with or without separators)
+  const ccRegex = /\b(\d{4}[-\s]?){3,4}\d{1,4}\b/g;
+  return text.replace(ccRegex, (match) => {
+    const digits = match.replace(/\D/g, "");
+    if (digits.length >= 13 && digits.length <= 19) {
+      return "**** **** **** " + digits.slice(-4);
+    }
+    return match;
   });
-  
-  return text;
-};
-
-// Address patterns: masks street numbers and postcodes
-const maskAddress = (text: string): string => {
-  // UK postcodes
-  const postcodeRegex = /\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi;
-  text = text.replace(postcodeRegex, "*** ***");
-  
-  // Street numbers
-  const streetNumberRegex = /\b(\d+)\s+([\w\s]+(?:street|road|avenue|lane|drive|way|close|court|place|crescent))\b/gi;
-  text = text.replace(streetNumberRegex, "*** $2");
-  
-  return text;
-};
-
-// Item/Order numbers: partially mask product codes
-const maskItemNumber = (text: string): string => {
-  // Pattern like "Q 62699" or "262699"
-  const itemPattern = /\b([A-Z]?\s?)(\d{5,})\b/gi;
-  return text.replace(itemPattern, (_, prefix, number) => {
-    const masked = number.slice(0, 2) + "***";
-    return (prefix || "") + masked;
-  });
-};
-
-// Financial amounts: keep visible but could be masked if needed
-const maskFinancialAmount = (text: string): string => {
-  // Currently keeping amounts visible for audit purposes
-  // Uncomment below to mask:
-  // const amountRegex = /£\d+(?:,\d{3})*(?:\.\d{2})?/g;
-  // return text.replace(amountRegex, "£***");
-  return text;
 };
 
 /**
  * Main PII masking function
- * Applies all masking rules to the input text
+ * Applies masking for emails, phone numbers, and credit cards
  */
 export const maskPII = (text: string): string => {
   let maskedText = text;
   
   maskedText = maskEmail(maskedText);
   maskedText = maskPhoneNumber(maskedText);
-  maskedText = maskName(maskedText);
-  maskedText = maskAddress(maskedText);
-  maskedText = maskItemNumber(maskedText);
-  maskedText = maskFinancialAmount(maskedText);
+  maskedText = maskCreditCard(maskedText);
   
   return maskedText;
 };
