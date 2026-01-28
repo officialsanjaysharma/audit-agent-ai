@@ -41,9 +41,15 @@ const maskCreditCard = (text: string): string => {
   });
 };
 
+// Brand/company name masking
+const maskBrandName = (text: string): string => {
+  // Mask "Next" as a company name (case-insensitive, word boundary)
+  return text.replace(/\bNext\b/gi, "[REDACTED]");
+};
+
 /**
  * Main PII masking function
- * Applies masking for emails, phone numbers, and credit cards
+ * Applies masking for emails, phone numbers, credit cards, and brand names
  */
 export const maskPII = (text: string): string => {
   let maskedText = text;
@@ -51,6 +57,7 @@ export const maskPII = (text: string): string => {
   maskedText = maskEmail(maskedText);
   maskedText = maskPhoneNumber(maskedText);
   maskedText = maskCreditCard(maskedText);
+  maskedText = maskBrandName(maskedText);
   
   return maskedText;
 };
